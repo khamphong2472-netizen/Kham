@@ -1,0 +1,1004 @@
+
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เครื่องคิดเลขคณิตศาสตร์และวิทยาศาสตร์ | Scientific Calculator</title>
+    <!-- นำเข้า Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- นำเข้าฟอนต์ภาษาไทย Prompt และฟอนต์ตัวเลข JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ปรับแต่ง Scrollbar ให้สวยงาม */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.7);
+        }
+        /* ป้องกันการเลือกข้อความเมื่อกดปุ่มรัวๆ */
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* เอฟเฟกต์การกดปุ่ม */
+        .calc-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-300 flex flex-col font-sans">
+
+    <!-- แถบนำทางด้านบน (Header) -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+                <!-- ไอคอนเครื่องคิดเลข -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400 bg-clip-text text-transparent">
+                    เครื่องคิดเลขคณิตศาสตร์
+                </h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Standard & Scientific Math Calculator</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- ปุ่มเปิด/ปิดประวัติบนมือถือ -->
+            <button id="mobileHistoryToggle" class="lg:hidden p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-sm relative" title="ประวัติการคำนวณ">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span id="historyBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 bg-indigo-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span>
+            </button>
+
+            <!-- ปุ่มคัดลอกผลลัพธ์ -->
+            <button id="copyResultBtn" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-sm flex items-center gap-1.5 text-sm" title="คัดลอกผลลัพธ์">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span class="hidden md:inline font-medium">คัดลอก</span>
+            </button>
+
+            <!-- ปุ่มสลับโหมดมืด / โหมดสว่าง -->
+            <button id="themeToggle" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-sm" title="สลับโหมดสี">
+                <!-- ไอคอนพระอาทิตย์ (แสดงใน Dark Mode) -->
+                <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-amber-400 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <!-- ไอคอนพระจันทร์ (แสดงใน Light Mode) -->
+                <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-700 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- แถบแจ้งเตือน (Toast Notification) -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-2 rounded-full shadow-xl text-sm font-medium flex items-center gap-2">
+            <span id="toastIcon">✓</span>
+            <span id="toastMessage">คัดลอกผลลัพธ์แล้ว</span>
+        </div>
+    </div>
+
+    <!-- พื้นที่หลัก (Main Container) -->
+    <main class="flex-1 w-full max-w-6xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- ส่วนเครื่องคิดเลข (ด้านซ้าย / หลัก) -->
+        <section id="calculatorContainer" class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl shadow-xl shadow-slate-200/60 dark:shadow-black/40 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 transition-all duration-300">
+            
+            <!-- แถบควบคุมโหมด (Mode Tabs & Angle Toggle) -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <!-- แท็บสลับโหมด มาตรฐาน / วิทยาศาสตร์ -->
+                <div class="bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl inline-flex border border-slate-200/60 dark:border-slate-700/60">
+                    <button id="tabStandard" onclick="switchMode('standard')" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm">
+                        มาตรฐาน
+                    </button>
+                    <button id="tabScientific" onclick="switchMode('scientific')" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">
+                        วิทยาศาสตร์
+                    </button>
+                </div>
+
+                <!-- ตัวสลับหน่วยมุม DEG / RAD และสถานะ Ans -->
+                <div class="flex items-center gap-2">
+                    <div id="angleSwitchContainer" class="hidden bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60 items-center">
+                        <button id="btnDeg" onclick="setAngleMode('DEG')" class="px-3 py-1 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-sm">
+                            DEG
+                        </button>
+                        <button id="btnRad" onclick="setAngleMode('RAD')" class="px-3 py-1 rounded-lg text-xs font-bold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+                            RAD
+                        </button>
+                    </div>
+                    <div class="text-xs font-mono bg-slate-100 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-slate-700/60">
+                        Ans = <span id="ansDisplay" class="font-semibold text-slate-700 dark:text-slate-200">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- หน้าจอแสดงผล (Display Screen) -->
+            <div class="bg-slate-50 dark:bg-slate-950/90 rounded-2xl p-4 sm:p-5 mb-5 border border-slate-200 dark:border-slate-800/90 shadow-inner flex flex-col justify-between min-h-[135px] sm:min-h-[155px] relative overflow-hidden">
+                <!-- แถวบน: สมการก่อนหน้า หรือ สถานะ -->
+                <div class="flex items-center justify-between text-xs text-slate-400 dark:text-slate-500 mb-1">
+                    <span id="prevEquation" class="font-mono truncate max-w-[80%]">พร้อมคำนวณ</span>
+                    <span id="modeIndicator" class="uppercase tracking-wider font-semibold text-[10px] px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400">STD</span>
+                </div>
+
+                <!-- แถวกลาง: นิพจน์ที่กำลังพิมพ์ -->
+                <div id="expressionScroll" class="w-full overflow-x-auto text-right py-1">
+                    <div id="expressionDisplay" class="font-mono text-2xl sm:text-3xl font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap tracking-tight min-h-[36px]">0</div>
+                </div>
+
+                <!-- แถวล่าง: ผลลัพธ์แบบเรียลไทม์ (Live Preview) -->
+                <div class="w-full text-right border-t border-slate-200/60 dark:border-slate-800/60 pt-2 mt-1 flex items-center justify-between">
+                    <span class="text-xs text-slate-400 dark:text-slate-500 font-medium">ผลลัพธ์</span>
+                    <div id="liveResultDisplay" class="font-mono text-xl sm:text-2xl font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[80%]">0</div>
+                </div>
+            </div>
+
+            <!-- พื้นที่ปุ่มกด (Keypad Grid) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 no-select">
+                
+                <!-- แผงปุ่มวิทยาศาสตร์ (Scientific Keypad - ซ่อนในโหมดมาตรฐาน) -->
+                <div id="scientificKeypad" class="hidden md:col-span-5 grid-cols-3 gap-2 sm:gap-2.5">
+                    <!-- แถว 1 -->
+                    <button onclick="appendFunction('sin(')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">sin</button>
+                    <button onclick="appendFunction('cos(')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">cos</button>
+                    <button onclick="appendFunction('tan(')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">tan</button>
+                    
+                    <!-- แถว 2 -->
+                    <button onclick="appendFunction('log(')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">log</button>
+                    <button onclick="appendFunction('ln(')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">ln</button>
+                    <button onclick="appendFunction('abs(')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">|x|</button>
+                    
+                    <!-- แถว 3 -->
+                    <button onclick="appendOperator('^2')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">x²</button>
+                    <button onclick="appendOperator('^')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">xʸ</button>
+                    <button onclick="appendFunction('√(')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">√</button>
+                    
+                    <!-- แถว 4 -->
+                    <button onclick="appendFunction('10^(')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">10ˣ</button>
+                    <button onclick="appendFunction('e^(')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">eˣ</button>
+                    <button onclick="appendOperator('√')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50" title="รากที่ n เช่น 3√8 = 2">ⁿ√</button>
+                    
+                    <!-- แถว 5 -->
+                    <button onclick="appendConstant('π')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-mono text-sm font-semibold transition border border-slate-200/50 dark:border-slate-700/50">π</button>
+                    <button onclick="appendConstant('e')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-mono text-sm font-semibold transition border border-slate-200/50 dark:border-slate-700/50">e</button>
+                    <button onclick="appendOperator('!')" class="calc-btn py-3 px-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-sm font-medium transition border border-slate-200/50 dark:border-slate-700/50">n!</button>
+                </div>
+
+                <!-- แผงปุ่มมาตรฐาน (Standard Keypad) -->
+                <div id="standardKeypad" class="md:col-span-12 grid grid-cols-4 gap-2 sm:gap-2.5">
+                    <!-- แถว 1: ล้างค่า, วงเล็บ, ลบทีละตัว -->
+                    <button onclick="clearAll()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 font-bold text-base sm:text-lg transition border border-rose-200/60 dark:border-rose-800/50">AC</button>
+                    <button onclick="appendParenthesis()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-indigo-600 dark:text-indigo-400 font-mono font-semibold text-base sm:text-lg transition border border-slate-200/60 dark:border-slate-700/60">( )</button>
+                    <button onclick="appendOperator('%')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-indigo-600 dark:text-indigo-400 font-mono font-semibold text-base sm:text-lg transition border border-slate-200/60 dark:border-slate-700/60">%</button>
+                    <button onclick="deleteLast()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-600 dark:text-amber-400 font-semibold text-base sm:text-lg transition border border-amber-200/60 dark:border-amber-800/50 flex items-center justify-center" title="ลบอักขระล่าสุด (DEL)">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" />
+                        </svg>
+                    </button>
+
+                    <!-- แถว 2: 7, 8, 9, ÷ -->
+                    <button onclick="appendNumber('7')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-semibold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">7</button>
+                    <button onclick="appendNumber('8')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-semibold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">8</button>
+                    <button onclick="appendNumber('9')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-semibold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">9</button>
+                    <button onclick="appendOperator('÷')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-xl sm:text-2xl transition border border-indigo-200/60 dark:border-indigo-800/50">÷</button>
+
+                    <!-- แถว 3: 4, 5, 6, × -->
+                    <button onclick="appendNumber('4')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-semibold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">4</button>
+                    <button onclick="appendNumber('5')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-semibold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">5</button>
+                    <button onclick="appendNumber('6')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-semibold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">6</button>
+                    <button onclick="appendOperator('×')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-xl sm:text-2xl transition border border-indigo-200/60 dark:border-indigo-800/50">×</button>
+
+                    <!-- แถว 4: 1, 2, 3, - -->
+                    <button onclick="appendNumber('1')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-semibold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">1</button>
+                    <button onclick="appendNumber('2')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-semibold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">2</button>
+                    <button onclick="appendNumber('3')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-semibold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">3</button>
+                    <button onclick="appendOperator('-')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-xl sm:text-2xl transition border border-indigo-200/60 dark:border-indigo-800/50">−</button>
+
+                    <!-- แถว 5: Ans, 0, ., +, = -->
+                    <button onclick="appendAns()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono font-semibold text-sm sm:text-base transition border border-slate-200/60 dark:border-slate-700/60">Ans</button>
+                    <button onclick="appendNumber('0')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-semibold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">0</button>
+                    <button onclick="appendDecimal()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-mono font-bold text-lg sm:text-xl transition border border-slate-200/60 dark:border-slate-800">.</button>
+                    <button onclick="appendOperator('+')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-xl sm:text-2xl transition border border-indigo-200/60 dark:border-indigo-800/50">+</button>
+                </div>
+
+                <!-- ปุ่มเท่ากับ (=) แบบเต็มความกว้างด้านล่างเพื่อกดง่าย -->
+                <div class="md:col-span-12 mt-1">
+                    <button onclick="calculateFinal()" class="calc-btn w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-mono font-bold text-xl sm:text-2xl shadow-lg shadow-indigo-500/30 transition">
+                        =
+                    </button>
+                </div>
+            </div>
+
+            <!-- คำแนะนำคีย์บอร์ดด้านล่าง -->
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 gap-2">
+                <span>รองรับคีย์บอร์ด: ตัวเลข 0-9, + - * /, ( ), Enter (=), Backspace (ลบ), Esc (ล้างค่า)</span>
+                <span class="hidden sm:inline">คลิกที่ประวัติเพื่อนำค่ากลับมาใช้ใหม่</span>
+            </div>
+        </section>
+
+        <!-- ส่วนประวัติการคำนวณ (History Panel) -->
+        <aside id="historyPanel" class="hidden lg:flex lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl shadow-xl shadow-slate-200/60 dark:shadow-black/40 border border-slate-200/80 dark:border-slate-800 p-5 flex-col h-[580px] sticky top-4">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <h2 class="font-bold text-base text-slate-800 dark:text-slate-100">ประวัติการคำนวณ</h2>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button id="clearHistoryBtn" onclick="clearHistory()" class="text-xs font-medium text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition flex items-center gap-1" title="ล้างประวัติทั้งหมด">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        ล้างประวัติ
+                    </button>
+                    <!-- ปุ่มปิดหน้าต่างประวัติบนมือถือ -->
+                    <button id="closeMobileHistory" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- รายการประวัติ -->
+            <div id="historyList" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                <!-- แสดงเมื่อยังไม่มีประวัติ -->
+                <div id="emptyHistoryState" class="h-full flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-500 p-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mb-3 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                    <p class="text-sm font-medium">ยังไม่มีประวัติการคำนวณ</p>
+                    <p class="text-xs mt-1">สมการที่คุณคำนวณจะถูกบันทึกไว้ที่นี่</p>
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Backdrop สำหรับหน้าต่างประวัติบนมือถือ -->
+    <div id="mobileHistoryBackdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+    <script>
+        // ==========================================
+        // 1. สถานะของแอปพลิเคชัน (Application State)
+        // ==========================================
+        let state = {
+            expression: '',          // นิพจน์คณิตศาสตร์ปัจจุบัน
+            lastAnswer: 0,           // คำตอบล่าสุด (Ans)
+            mode: 'standard',        // 'standard' หรือ 'scientific'
+            angleMode: 'DEG',        // 'DEG' หรือ 'RAD'
+            justCalculated: false,   // เพิ่งกดปุ่ม = ไปหรือไม่
+            history: []              // รายการประวัติการคำนวณ
+        };
+
+        // โหลดประวัติและธีมจาก LocalStorage เมื่อเริ่มต้น
+        function initApp() {
+            try {
+                const savedHistory = localStorage.getItem('math_calc_history');
+                if (savedHistory) {
+                    state.history = JSON.parse(savedHistory);
+                    renderHistory();
+                }
+                const savedTheme = localStorage.getItem('math_calc_theme');
+                if (savedTheme === 'light') {
+                    document.documentElement.classList.remove('dark');
+                } else {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {
+                console.error('Error loading saved state:', e);
+            }
+            updateDisplay();
+        }
+
+        // ==========================================
+        // 2. ระบบสลับโหมดและการแสดงผล UI
+        // ==========================================
+        function switchMode(newMode) {
+            state.mode = newMode;
+            const tabStd = document.getElementById('tabStandard');
+            const tabSci = document.getElementById('tabScientific');
+            const sciKeypad = document.getElementById('scientificKeypad');
+            const stdKeypad = document.getElementById('standardKeypad');
+            const angleContainer = document.getElementById('angleSwitchContainer');
+            const modeIndicator = document.getElementById('modeIndicator');
+
+            if (newMode === 'scientific') {
+                // ไฮไลต์แท็บวิทยาศาสตร์
+                tabSci.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm';
+                tabStd.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+                
+                // แสดงแผงปุ่มวิทยาศาสตร์และปรับ Grid
+                sciKeypad.classList.remove('hidden');
+                sciKeypad.classList.add('grid');
+                stdKeypad.classList.remove('md:col-span-12');
+                stdKeypad.classList.add('md:col-span-7');
+                
+                // แสดงตัวสลับ DEG/RAD
+                angleContainer.classList.remove('hidden');
+                angleContainer.classList.add('flex');
+                modeIndicator.textContent = `SCI (${state.angleMode})`;
+            } else {
+                // ไฮไลต์แท็บมาตรฐาน
+                tabStd.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm';
+                tabSci.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+                
+                // ซ่อนแผงปุ่มวิทยาศาสตร์
+                sciKeypad.classList.add('hidden');
+                sciKeypad.classList.remove('grid');
+                stdKeypad.classList.remove('md:col-span-7');
+                stdKeypad.classList.add('md:col-span-12');
+                
+                // ซ่อนตัวสลับ DEG/RAD
+                angleContainer.classList.add('hidden');
+                angleContainer.classList.remove('flex');
+                modeIndicator.textContent = 'STD';
+            }
+            updateLivePreview();
+        }
+
+        function setAngleMode(angle) {
+            state.angleMode = angle;
+            const btnDeg = document.getElementById('btnDeg');
+            const btnRad = document.getElementById('btnRad');
+            const modeIndicator = document.getElementById('modeIndicator');
+
+            if (angle === 'DEG') {
+                btnDeg.className = 'px-3 py-1 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-sm';
+                btnRad.className = 'px-3 py-1 rounded-lg text-xs font-bold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+            } else {
+                btnRad.className = 'px-3 py-1 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-sm';
+                btnDeg.className = 'px-3 py-1 rounded-lg text-xs font-bold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+            }
+            if (state.mode === 'scientific') {
+                modeIndicator.textContent = `SCI (${state.angleMode})`;
+            }
+            updateLivePreview();
+        }
+
+        // สลับโหมดมืด/สว่าง
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+            localStorage.setItem('math_calc_theme', isDark ? 'dark' : 'light');
+        });
+
+        // แสดง Toast แจ้งเตือน
+        function showToast(message, icon = '✓') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            document.getElementById('toastIcon').textContent = icon;
+            
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2200);
+        }
+
+        // คัดลอกผลลัพธ์ลงคลิปบอร์ด
+        document.getElementById('copyResultBtn').addEventListener('click', () => {
+            const resultText = document.getElementById('liveResultDisplay').textContent;
+            if (!resultText || resultText === 'ข้อผิดพลาด') {
+                showToast('ไม่มีผลลัพธ์ให้คัดลอก', '!');
+                return;
+            }
+            // ใช้ textarea ชั่วคราวเพื่อรองรับการทำงานใน iframe
+            const tempInput = document.createElement('textarea');
+            tempInput.value = resultText.replace(/,/g, ''); // คัดลอกตัวเลขล้วนไม่มีคอมม่า
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`คัดลอก "${resultText}" แล้ว`);
+        });
+
+        // ==========================================
+        // 3. การจัดการปุ่มกดและนิพจน์ (Input Handlers)
+        // ==========================================
+        function appendNumber(num) {
+            if (state.justCalculated) {
+                state.expression = num;
+                state.justCalculated = false;
+            } else {
+                // ป้องกันเลข 0 นำหน้าซ้ำซ้อน เช่น 00
+                if (state.expression === '0') {
+                    state.expression = num;
+                } else {
+                    state.expression += num;
+                }
+            }
+            updateDisplay();
+        }
+
+        function appendDecimal() {
+            if (state.justCalculated) {
+                state.expression = '0.';
+                state.justCalculated = false;
+                updateDisplay();
+                return;
+            }
+            // ตรวจสอบชุดตัวเลขล่าสุดว่ามีจุดทศนิยมหรือยัง
+            const parts = state.expression.split(/[\+\-\×\÷\^\(\)√]/);
+            const lastPart = parts[parts.length - 1];
+            if (!lastPart.includes('.')) {
+                if (lastPart === '') {
+                    state.expression += '0.';
+                } else {
+                    state.expression += '.';
+                }
+            }
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            if (state.justCalculated) {
+                state.justCalculated = false;
+            }
+            if (state.expression === '' && op !== '-' && op !== '√') {
+                state.expression = '0' + op;
+            } else {
+                // แทนที่เครื่องหมายดำเนินการซ้ำซ้อน (ยกเว้น !, %, ^2, √)
+                const lastChar = state.expression.slice(-1);
+                const binaryOps = ['+', '-', '×', '÷', '^'];
+                if (binaryOps.includes(lastChar) && binaryOps.includes(op)) {
+                    state.expression = state.expression.slice(0, -1) + op;
+                } else {
+                    state.expression += op;
+                }
+            }
+            updateDisplay();
+        }
+
+        function appendFunction(func) {
+            if (state.justCalculated) {
+                state.expression = func;
+                state.justCalculated = false;
+            } else {
+                if (state.expression === '0') {
+                    state.expression = func;
+                } else {
+                    state.expression += func;
+                }
+            }
+            updateDisplay();
+        }
+
+        function appendConstant(constant) {
+            if (state.justCalculated) {
+                state.expression = constant;
+                state.justCalculated = false;
+            } else {
+                if (state.expression === '0') {
+                    state.expression = constant;
+                } else {
+                    state.expression += constant;
+                }
+            }
+            updateDisplay();
+        }
+
+        function appendAns() {
+            if (state.justCalculated) {
+                state.expression = 'Ans';
+                state.justCalculated = false;
+            } else {
+                if (state.expression === '0') {
+                    state.expression = 'Ans';
+                } else {
+                    state.expression += 'Ans';
+                }
+            }
+            updateDisplay();
+        }
+
+        function appendParenthesis() {
+            if (state.justCalculated) {
+                state.expression = '(';
+                state.justCalculated = false;
+                updateDisplay();
+                return;
+            }
+            const openCount = (state.expression.match(/\(/g) || []).length;
+            const closeCount = (state.expression.match(/\)/g) || []).length;
+            const lastChar = state.expression.slice(-1);
+
+            if (openCount > closeCount && /[0-9\)πe!%s]/.test(lastChar)) {
+                state.expression += ')';
+            } else {
+                if (state.expression === '0') {
+                    state.expression = '(';
+                } else {
+                    state.expression += '(';
+                }
+            }
+            updateDisplay();
+        }
+
+        function deleteLast() {
+            if (state.justCalculated) {
+                state.justCalculated = false;
+            }
+            if (state.expression.length === 0) return;
+
+            // ลบชื่อฟังก์ชันทั้งคำถ้าลงท้ายด้วยฟังก์ชัน
+            const tokens = ['sin(', 'cos(', 'tan(', 'log(', 'ln(', 'abs(', '10^(', 'e^(', 'Ans', '√('];
+            for (let token of tokens) {
+                if (state.expression.endsWith(token)) {
+                    state.expression = state.expression.slice(0, -token.length);
+                    updateDisplay();
+                    return;
+                }
+            }
+            state.expression = state.expression.slice(0, -1);
+            updateDisplay();
+        }
+
+        function clearAll() {
+            state.expression = '';
+            state.justCalculated = false;
+            document.getElementById('prevEquation').textContent = 'พร้อมคำนวณ';
+            updateDisplay();
+        }
+
+        // ==========================================
+        // 4. เครื่องมือประมวลผลทางคณิตศาสตร์ (Math Engine)
+        // ==========================================
+        
+        // ฟังก์ชันแฟกทอเรียล (Factorial) รองรับทศนิยมด้วย Gamma approximation หรือจำนวนเต็ม
+        function factorial(n) {
+            if (n < 0) return NaN;
+            if (n === 0 || n === 1) return 1;
+            if (!Number.isInteger(n)) {
+                // Lanczos approximation for Gamma(n + 1)
+                return gamma(n + 1);
+            }
+            if (n > 170) return Infinity;
+            let res = 1;
+            for (let i = 2; i <= n; i++) res *= i;
+            return res;
+        }
+
+        function gamma(z) {
+            const g = 7;
+            const C = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+                771.32342877765313, -176.61502916214059, 12.507343278686905,
+                -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+            if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gamma(1 - z));
+            z -= 1;
+            let x = C[0];
+            for (let i = 1; i < g + 2; i++) x += C[i] / (z + i);
+            let t = z + g + 0.5;
+            return Math.sqrt(2 * Math.PI) * Math.pow(t, (z + 0.5)) * Math.exp(-t) * x;
+        }
+
+        // ฟังก์ชันตรีโกณมิติที่รองรับ DEG และ RAD พร้อมแก้ปัญหาความคลาดเคลื่อนทศนิยม (เช่น sin(180°) = 0)
+        function calcSin(x) {
+            if (state.angleMode === 'DEG') {
+                if (x % 180 === 0) return 0;
+                x = x * Math.PI / 180;
+            }
+            const res = Math.sin(x);
+            return Math.abs(res) < 1e-14 ? 0 : res;
+        }
+
+        function calcCos(x) {
+            if (state.angleMode === 'DEG') {
+                if (Math.abs(x % 180) === 90) return 0;
+                x = x * Math.PI / 180;
+            }
+            const res = Math.cos(x);
+            return Math.abs(res) < 1e-14 ? 0 : res;
+        }
+
+        function calcTan(x) {
+            if (state.angleMode === 'DEG') {
+                if (Math.abs(x % 180) === 90) return NaN; // ไม่นิยาม
+                if (x % 180 === 0) return 0;
+                x = x * Math.PI / 180;
+            }
+            const res = Math.tan(x);
+            return Math.abs(res) < 1e-14 ? 0 : res;
+        }
+
+        // แปลงนิพจน์ที่ผู้ใช้เห็นให้เป็นโค้ด JavaScript ที่คำนวณได้จริงอย่างปลอดภัย
+        function evaluateExpression(rawExpr) {
+            if (!rawExpr || rawExpr.trim() === '') return 0;
+
+            let expr = rawExpr;
+
+            // เติมวงเล็บปิดอัตโนมัติในกรณีคำนวณเรียลไทม์
+            const openCount = (expr.match(/\(/g) || []).length;
+            const closeCount = (expr.match(/\)/g) || []).length;
+            if (openCount > closeCount) {
+                expr += ')'.repeat(openCount - closeCount);
+            }
+
+            // 1. แทนที่ค่าคงที่และ Ans
+            expr = expr.replace(/Ans/g, `(${state.lastAnswer})`);
+            expr = expr.replace(/π/g, '(Math.PI)');
+            // แทนที่ e ที่ไม่ใช่ส่วนหนึ่งของ exp หรือเลขยกกำลังวิทยาศาสตร์ (เช่น 1e+5)
+            expr = expr.replace(/(?<![0-9a-zA-Z.])e(?![0-9a-zA-Z+\-])/g, '(Math.E)');
+
+            // 2. จัดการการคูณแฝง (Implicit Multiplication) เช่น 2π, 2(3+4), (2)(3), 2sin(30)
+            expr = expr.replace(/(\d|\))(?=\()/g, '$1*');
+            expr = expr.replace(/(\d|\))(?=(sin|cos|tan|log|ln|abs|√|Math))/g, '$1*');
+            expr = expr.replace(/(\))(?=\d)/g, '$1*');
+
+            // 3. จัดการรากที่ n (เช่น 3√8 หรือ (2+1)√8) และรากที่สอง (√9)
+            // รากที่ n: ตัวเลขหรือวงเล็บหน้า √ ตามด้วยตัวเลขหรือวงเล็บ
+            expr = expr.replace(/(\d+(?:\.\d+)?|\([^()]+\))√(\d+(?:\.\d+)?|\([^()]+\))/g, 'Math.pow($2, 1/($1))');
+            // รากที่สอง: √ ตามด้วยตัวเลขหรือวงเล็บ
+            expr = expr.replace(/√(\d+(?:\.\d+)?|\([^()]+\))/g, 'Math.sqrt($1)');
+            expr = expr.replace(/√\(/g, 'Math.sqrt(');
+
+            // 4. จัดการแฟกทอเรียล (n!) เช่น 5! หรือ (3+2)!
+            expr = expr.replace(/(\d+(?:\.\d+)?|\([^()]+\))!/g, 'factorial($1)');
+
+            // 5. จัดการเปอร์เซ็นต์ (%) เช่น 50% -> (50/100)
+            expr = expr.replace(/(\d+(?:\.\d+)?|\([^()]+\))%/g, '($1/100)');
+
+            // 6. แทนที่เครื่องหมายพื้นฐาน
+            expr = expr.replace(/×/g, '*');
+            expr = expr.replace(/÷/g, '/');
+            expr = expr.replace(/\^/g, '**');
+
+            // 7. แทนที่ฟังก์ชันวิทยาศาสตร์
+            expr = expr.replace(/\bsin\(/g, 'calcSin(');
+            expr = expr.replace(/\bcos\(/g, 'calcCos(');
+            expr = expr.replace(/\btan\(/g, 'calcTan(');
+            expr = expr.replace(/\blog\(/g, 'Math.log10(');
+            expr = expr.replace(/\bln\(/g, 'Math.log(');
+            expr = expr.replace(/\babs\(/g, 'Math.abs(');
+
+            // 8. ตรวจสอบความปลอดภัยก่อนประมวลผล (อนุญาตเฉพาะอักขระทางคณิตศาสตร์และฟังก์ชันที่กำหนด)
+            const sanitizedCheck = expr.replace(/(Math\.(PI|E|sqrt|pow|log10|log|abs)|calcSin|calcCos|calcTan|factorial)/g, '');
+            if (/[^0-9+\-*/().,\s]/.test(sanitizedCheck)) {
+                throw new Error('Invalid characters');
+            }
+
+            // ประมวลผลค่า
+            const result = Function('"use strict"; return (' + expr + ')')();
+            
+            if (typeof result !== 'number' || Number.isNaN(result)) {
+                throw new Error('Math Error');
+            }
+            return result;
+        }
+
+        // จัดรูปแบบตัวเลขผลลัพธ์ให้สวยงาม (ใส่คอมม่า และปัดเศษทศนิยมส่วนเกินของ IEEE 754)
+        function formatNumber(num) {
+            if (!Number.isFinite(num)) {
+                return num > 0 ? 'Infinity' : '-Infinity';
+            }
+            // แก้ปัญหา 0.1 + 0.2 = 0.30000000000000004
+            const rounded = Number(num.toPrecision(12));
+            
+            // หากตัวเลขใหญ่มากหรือเล็กมาก ให้แสดงในรูปแบบสัญกรณ์วิทยาศาสตร์ (e)
+            if (Math.abs(rounded) >= 1e12 || (Math.abs(rounded) > 0 && Math.abs(rounded) < 1e-9)) {
+                return rounded.toExponential(6).replace(/\.?0+e/, 'e');
+            }
+
+            const parts = rounded.toString().split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            return parts.join('.');
+        }
+
+        // อัปเดตหน้าจอแสดงผลและคำนวณเรียลไทม์
+        function updateDisplay() {
+            const exprEl = document.getElementById('expressionDisplay');
+            const scrollEl = document.getElementById('expressionScroll');
+            
+            exprEl.textContent = state.expression === '' ? '0' : state.expression;
+            // เลื่อนหน้าจอไปขวาสุดอัตโนมัติเมื่อพิมพ์ยาว
+            scrollEl.scrollLeft = scrollEl.scrollWidth;
+
+            updateLivePreview();
+        }
+
+        function updateLivePreview() {
+            const liveEl = document.getElementById('liveResultDisplay');
+            if (state.expression === '') {
+                liveEl.textContent = '0';
+                liveEl.classList.remove('text-rose-500');
+                liveEl.classList.add('text-indigo-600', 'dark:text-indigo-400');
+                return;
+            }
+
+            try {
+                const val = evaluateExpression(state.expression);
+                liveEl.textContent = formatNumber(val);
+                liveEl.classList.remove('text-rose-500');
+                liveEl.classList.add('text-indigo-600', 'dark:text-indigo-400');
+            } catch (e) {
+                // ระหว่างที่กำลังพิมพ์สมการยังไม่สมบูรณ์ ให้แสดง ... หรือคงค่าเดิมไว้โดยไม่ขึ้น Error รบกวนสายตา
+                liveEl.textContent = '...';
+            }
+        }
+
+        // กดปุ่มเท่ากับ (=) เพื่อยืนยันผลลัพธ์และบันทึกลงประวัติ
+        function calculateFinal() {
+            if (state.expression === '') return;
+
+            const liveEl = document.getElementById('liveResultDisplay');
+            const prevEqEl = document.getElementById('prevEquation');
+
+            try {
+                const rawResult = evaluateExpression(state.expression);
+                const formattedResult = formatNumber(rawResult);
+                
+                // บันทึกลงประวัติ
+                addToHistory(state.expression, formattedResult, rawResult);
+
+                // อัปเดตสถานะ
+                prevEqEl.textContent = `${state.expression} =`;
+                state.lastAnswer = Number(rawResult.toPrecision(12));
+                document.getElementById('ansDisplay').textContent = formatNumber(state.lastAnswer);
+                
+                state.expression = state.lastAnswer.toString();
+                state.justCalculated = true;
+
+                document.getElementById('expressionDisplay').textContent = formattedResult;
+                liveEl.textContent = formattedResult;
+                liveEl.classList.remove('text-rose-500');
+                liveEl.classList.add('text-indigo-600', 'dark:text-indigo-400');
+
+            } catch (e) {
+                liveEl.textContent = 'ข้อผิดพลาดทางคณิตศาสตร์';
+                liveEl.classList.remove('text-indigo-600', 'dark:text-indigo-400');
+                liveEl.classList.add('text-rose-500');
+            }
+        }
+
+        // ==========================================
+        // 5. ระบบประวัติการคำนวณ (Calculation History)
+        // ==========================================
+        function addToHistory(equation, formattedResult, rawResult) {
+            // ไม่บันทึกซ้ำถ้าสมการเหมือนกับค่าผลลัพธ์เดิมเป๊ะๆ (เช่น กด = ซ้ำ)
+            if (equation === formattedResult.replace(/,/g, '')) return;
+
+            const item = {
+                id: Date.now(),
+                equation: equation,
+                result: formattedResult,
+                rawResult: rawResult,
+                mode: state.mode === 'scientific' ? `SCI (${state.angleMode})` : 'STD',
+                time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            state.history.unshift(item);
+            if (state.history.length > 50) state.history.pop(); // เก็บสูงสุด 50 รายการ
+            
+            localStorage.setItem('math_calc_history', JSON.stringify(state.history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const listEl = document.getElementById('historyList');
+            const emptyEl = document.getElementById('emptyHistoryState');
+            const badgeEl = document.getElementById('historyBadge');
+
+            if (state.history.length === 0) {
+                emptyEl.classList.remove('hidden');
+                badgeEl.classList.add('hidden');
+                // ลบการ์ดประวัติทั้งหมดออกยกเว้น emptyEl
+                Array.from(listEl.children).forEach(child => {
+                    if (child.id !== 'emptyHistoryState') child.remove();
+                });
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            badgeEl.classList.remove('hidden');
+            badgeEl.textContent = state.history.length > 9 ? '9+' : state.history.length;
+
+            // สร้าง HTML รายการประวัติใหม่
+            const itemsHTML = state.history.map(item => `
+                <div class="group p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/30 border border-slate-200/70 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-800 transition-all">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400 dark:text-slate-500 mb-1">
+                        <span class="font-semibold px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-500 dark:text-slate-400">${item.mode}</span>
+                        <span>${item.time}</span>
+                    </div>
+                    <!-- คลิกที่สมการเพื่อนำสมการกลับมาแก้ไข -->
+                    <div onclick="reuseEquation('${escapeHtml(item.equation)}')" class="font-mono text-xs sm:text-sm text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer truncate mb-1" title="คลิกเพื่อนำสมการกลับมาใช้">
+                        ${escapeHtml(item.equation)} =
+                    </div>
+                    <!-- คลิกที่ผลลัพธ์เพื่อนำตัวเลขผลลัพธ์ไปใช้ต่อ -->
+                    <div class="flex items-center justify-between">
+                        <div onclick="reuseResult('${item.rawResult}')" class="font-mono text-base sm:text-lg font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer truncate" title="คลิกเพื่อนำผลลัพธ์ไปคำนวณต่อ">
+                            ${escapeHtml(item.result)}
+                        </div>
+                        <button onclick="reuseResult('${item.rawResult}')" class="opacity-0 group-hover:opacity-100 text-[11px] font-medium px-2 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 transition">
+                            ใช้ค่านี้
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            listEl.innerHTML = '';
+            listEl.appendChild(emptyEl);
+            listEl.insertAdjacentHTML('beforeend', itemsHTML);
+        }
+
+        function reuseEquation(eq) {
+            state.expression = eq;
+            state.justCalculated = false;
+            updateDisplay();
+            closeMobileHistoryDrawer();
+            showToast('นำสมการกลับมาใช้แล้ว');
+        }
+
+        function reuseResult(rawVal) {
+            const valStr = Number(Number(rawVal).toPrecision(12)).toString();
+            if (state.justCalculated || state.expression === '' || state.expression === '0') {
+                state.expression = valStr;
+                state.justCalculated = false;
+            } else {
+                state.expression += valStr;
+            }
+            updateDisplay();
+            closeMobileHistoryDrawer();
+            showToast('นำผลลัพธ์ไปใช้ต่อแล้ว');
+        }
+
+        function clearHistory() {
+            if (state.history.length === 0) return;
+            state.history = [];
+            localStorage.removeItem('math_calc_history');
+            renderHistory();
+            showToast('ล้างประวัติการคำนวณแล้ว');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ==========================================
+        // 6. การควบคุมหน้าต่างประวัติบนมือถือ (Mobile Drawer)
+        // ==========================================
+        const historyPanel = document.getElementById('historyPanel');
+        const mobileBackdrop = document.getElementById('mobileHistoryBackdrop');
+
+        function openMobileHistoryDrawer() {
+            historyPanel.classList.remove('hidden');
+            historyPanel.classList.add('fixed', 'inset-x-4', 'bottom-4', 'top-20', 'z-50', 'flex', 'h-auto');
+            mobileBackdrop.classList.remove('hidden');
+        }
+
+        function closeMobileHistoryDrawer() {
+            if (window.innerWidth < 1024) {
+                historyPanel.classList.add('hidden');
+                historyPanel.classList.remove('fixed', 'inset-x-4', 'bottom-4', 'top-20', 'z-50', 'flex', 'h-auto');
+                mobileBackdrop.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('mobileHistoryToggle').addEventListener('click', openMobileHistoryDrawer);
+        document.getElementById('closeMobileHistory').addEventListener('click', closeMobileHistoryDrawer);
+        mobileBackdrop.addEventListener('click', closeMobileHistoryDrawer);
+
+        // รีเซ็ตคลาสเมื่อขยายหน้าจอเป็น Desktop
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                historyPanel.classList.remove('hidden', 'fixed', 'inset-x-4', 'bottom-4', 'top-20', 'z-50', 'h-auto');
+                historyPanel.classList.add('flex');
+                mobileBackdrop.classList.add('hidden');
+            } else if (!mobileBackdrop.classList.contains('hidden')) {
+                // ยังเปิดค้างไว้บนมือถือ
+            } else {
+                historyPanel.classList.add('hidden');
+                historyPanel.classList.remove('flex');
+            }
+        });
+
+        // ==========================================
+        // 7. การรองรับคีย์บอร์ด (Keyboard Support)
+        // ==========================================
+        document.addEventListener('keydown', (e) => {
+            // ป้องกันการกดปุ่มซ้ำซ้อนถ้าโฟกัสอยู่ที่ปุ่มใดปุ่มหนึ่ง
+            if (document.activeElement.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+            }
+
+            const key = e.key;
+
+            if (/^[0-9]$/.test(key)) {
+                e.preventDefault();
+                appendNumber(key);
+            } else if (key === '.') {
+                e.preventDefault();
+                appendDecimal();
+            } else if (key === '+') {
+                e.preventDefault();
+                appendOperator('+');
+            } else if (key === '-') {
+                e.preventDefault();
+                appendOperator('-');
+            } else if (key === '*') {
+                e.preventDefault();
+                appendOperator('×');
+            } else if (key === '/') {
+                e.preventDefault();
+                appendOperator('÷');
+            } else if (key === '%') {
+                e.preventDefault();
+                appendOperator('%');
+            } else if (key === '^') {
+                e.preventDefault();
+                appendOperator('^');
+            } else if (key === '!') {
+                e.preventDefault();
+                appendOperator('!');
+            } else if (key === '(' || key === ')') {
+                e.preventDefault();
+                if (state.justCalculated) {
+                    state.expression = key;
+                    state.justCalculated = false;
+                } else {
+                    state.expression = state.expression === '0' ? key : state.expression + key;
+                }
+                updateDisplay();
+            } else if (key === 'Enter' || key === '=') {
+                e.preventDefault();
+                calculateFinal();
+            } else if (key === 'Backspace') {
+                e.preventDefault();
+                deleteLast();
+            } else if (key === 'Escape' || key === 'Delete') {
+                e.preventDefault();
+                clearAll();
+            }
+        });
+
+        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
